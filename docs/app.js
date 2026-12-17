@@ -1544,7 +1544,12 @@ async function evaluateCrossSplit(srcKey, dstKey, amountIn, cands) {
       if (rescored) best = rescored;
     }
   }
-  const plan = best && best.totalOut > bestSingle.finalOut ? best : null;
+  /* 組み合わせの最適プランは常に出す (2026-12-17 ユーザー指示)。
+     plan.totalOut は各パートのブリッジ代 ($2換算/回) を引いた正味なので、
+     単一ベストの総額 (手数料引き前) と比べて落とすと、42->QL1 では
+     組み合わせがほぼ出なくなる。勝ち負けの判定は evaluateCrossSplitNet
+     の正味同士の比較で表示する。 */
+  const plan = best && best.parts.length >= 2 ? best : null;
   return { evaluated, best, plan, bestSingle, refineStats: { partQuotes: quoter.stats.partQuotes, leg2Quotes: quoter.stats.leg2Quotes, batches: quoter.stats.batches, iterations: refineInfo.iterations, ms: Date.now() - t0 } };
 }
 
@@ -2440,7 +2445,7 @@ function renderXCandidates() {
   let splitHtml = "";
   const xs = state.xSplit;
   const net = state.xSplitNet;
-  const planShown = !!(xs && xs.plan && net && net.shown);
+  const planShown = !!(xs && xs.plan);
   if (planShown) {
     const plan = xs.plan;
     /* 「単一ベストより +X%」行もネット同士で比べる (v7.1 仕上げ):
@@ -2459,20 +2464,20 @@ function renderXCandidates() {
     const feeLine = state.xSrc === "infinite"
       ? '<span class="r-line">' + esc(t("xSplitFeeTotalInf", formatAmount(plan.parts.reduce((s, p) => s + (p.cand.nativeFee || 0n), 0n), 18, 4), plan.parts.length)) + "</span>"
       : '<span class="r-line">' + esc(t("xSplitFeeQl1")) + "</span>";
-    const netLine = '<span class="r-line">' + esc(t("xSplitNetWin", net.netPct.toFixed(2), formatAmount(net.netGain, toTok.decimals, 6), toTok.symbol)) + "</span>";
+    const netLine = net && net.shown
+      ? '<span class="r-line">' + esc(t("xSplitNetWin", net.netPct.toFixed(2), formatAmount(net.netGain, toTok.decimals, 6), toTok.symbol)) + "</span>"
+      : net
+        ? '<span class="r-line">' + esc(net.convFailed ? t("xSplitFeeConvFail") : t("xSplitFeeLose", formatAmount(net.gain, toTok.decimals, 6), formatAmount(net.extraFeeDest, toTok.decimals, 6), toTok.symbol)) + "</span>"
+        : "";
     splitHtml = '<div class="route-card split-card">' +
-      '<span class="r-head"><span class="r-rank">' + esc(t("planSplitTitle")) + '</span><span class="badge best">' + esc(t("badgeRecommended")) + '</span>' +
+      '<span class="r-head"><span class="r-rank">' + esc(t("planSplitTitle")) + '</span>' + (net && net.shown ? '<span class="badge best">' + esc(t("badgeRecommended")) + '</span>' : "") +
       '<span class="r-out">' + formatAmount(plan.totalOut, toTok.decimals, 6) + " " + esc(toTok.symbol) + '</span></span>' +
       '<span class="r-line">' + esc(t("splitVsSingle", diff.toFixed(2))) + "</span>" + netLine +
       partsHtml + feeLine +
       '<span class="r-line">' + esc(t("xSplitPartsNote", plan.parts.length)) + "</span>" +
       '<button type="button" class="x-start x-split-start">' + esc(t("xSplitStartBtn")) + "</button></div>";
   }
-  const feeLoseNote = xs && xs.plan && net && !net.shown
-    ? '<p class="count">' + esc(net.convFailed
-      ? t("xSplitFeeConvFail")
-      : t("xSplitFeeLose", formatAmount(net.gain, toTok.decimals, 6), formatAmount(net.extraFeeDest, toTok.decimals, 6), toTok.symbol)) + "</p>"
-    : "";
+  const feeLoseNote = "";
   const splitLostNote = xs && !xs.plan && xs.best
     ? '<p class="count">' + esc(t("splitLost", formatAmount(xs.best.totalOut, toTok.decimals, 6), toTok.symbol)) + "</p>"
     : "";
