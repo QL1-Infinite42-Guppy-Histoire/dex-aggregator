@@ -99,7 +99,7 @@ const STR = {
     xQuoteFail: "クロスチェーン見積もりができませんでした: ", xNoCandidate: "成立する中継候補がありませんでした（プールが無いか、流動性がありません）",
     xVia: "中継", xSwap1: "交換1", xBridge: "ブリッジ", xSwap2: "交換2", xFinalEst: "最終見積もり",
     xDirectBridge: "直接ブリッジ（スワップなしでそのまま入る）",
-    xBridgeFeeZero: "手数料 0", xNativeFeeInf: (amt) => "＋メッセージ代 約 " + amt + " [42]", xNativeFeeQl1: "＋メッセージ代 0（実測: QL1側の送信は全て支払い0でした）", xNativeFeeUnknown: "＋メッセージ代 不明（取得できませんでした。送信時に再取得します）",
+    xBridgeFeeZero: "手数料 0", xNativeFeeInf: (amt) => "＋メッセージ代 約 " + amt + " [42]（$2換算で見積もり）", xNativeFeeQl1: "＋メッセージ代 0（実測: QL1側の送信は全て支払い0でした）", xNativeFeeUnknown: "＋メッセージ代 不明（$2換算の見積もりができませんでした。送信時に実額を取得します）",
     xAmountChanged: "金額が変わりました。「クロスチェーンで比べる」を押してください",
     xStartBtn: "このルートではじめる", xTooSmall: "ブリッジの最小量（1トークン）未満のため使えません",
     xBridgeMark: "ブリッジ",
@@ -114,7 +114,7 @@ const STR = {
     xSplitNetWin: (pct, amt, sym) => "追加のブリッジ代を引いても、単一ベストより +" + pct + "%（+" + amt + " " + sym + "）",
     xSplitFeeLose: (gain, fee, sym) => "分割も比べました。単一ベストより " + gain + " " + sym + " 多くなりますが、追加のブリッジ代（約 " + fee + " " + sym + " 相当）の方が大きいため、手数料引きでは負けます。今回は単一ルートがいちばんです。",
     xSplitFeeConvFail: "分割も比べましたが、追加のブリッジ代を受け取りトークンに換算できなかったため、安全側で単一ルートを表示しています。",
-    xSplitFeeTotalInf: (amt, n) => "ブリッジのメッセージ代の合計: 約 " + amt + " [42]（ブリッジ " + n + " 回分、それぞれにかかります）",
+    xSplitFeeTotalInf: (amt, n) => "ブリッジのメッセージ代の合計: 約 " + amt + " [42]（$2換算 × ブリッジ " + n + " 回分、それぞれにかかります）",
     xSplitFeeQl1: "ブリッジのメッセージ代は、パートごとに分けても 0 です（実測: QL1側の送信は全て支払い0でした）",
     xSplitPartsNote: (n) => "交換とブリッジはパートごとに分かれて、それぞれ " + n + " 回ずつ行います（まとめて1回では送りません）",
     xsStep1Title: "ステップ1: 最初の交換（パートごと）", xsStep2Title: "ステップ2: ブリッジで送る（パートごと）", xsStep4Title: "ステップ4: 最後の交換（パートごと）",
@@ -237,7 +237,7 @@ const STR = {
     xQuoteFail: "Cross-chain quote failed: ", xNoCandidate: "No bridge candidate works (no pool or no liquidity)",
     xVia: "Via", xSwap1: "Swap 1", xBridge: "Bridge", xSwap2: "Swap 2", xFinalEst: "Final estimate",
     xDirectBridge: "Direct bridge (no swap — enters as-is)",
-    xBridgeFeeZero: "fee 0", xNativeFeeInf: (amt) => "+ messaging cost approx. " + amt + " [42]", xNativeFeeQl1: "+ messaging cost 0 (measured: every sampled QL1 send paid 0)", xNativeFeeUnknown: "+ messaging cost unknown (could not be fetched; it is re-fetched when sending)",
+    xBridgeFeeZero: "fee 0", xNativeFeeInf: (amt) => "+ messaging cost approx. " + amt + " [42] (estimated as $2)", xNativeFeeQl1: "+ messaging cost 0 (measured: every sampled QL1 send paid 0)", xNativeFeeUnknown: "+ messaging cost unknown ($2 estimate unavailable; actual amount is fetched when sending)",
     xAmountChanged: "Amount changed. Press \"Compare cross-chain\"",
     xStartBtn: "Start with this route", xTooSmall: "Below the bridge minimum (1 token)",
     xBridgeMark: "bridge",
@@ -252,7 +252,7 @@ const STR = {
     xSplitNetWin: (pct, amt, sym) => "After the extra bridge cost, still +" + pct + "% vs the best single route (+" + amt + " " + sym + ")",
     xSplitFeeLose: (gain, fee, sym) => "A split was compared too. It would add " + gain + " " + sym + " over the best single route, but the extra bridge cost (approx. " + fee + " " + sym + ") is larger, so it loses after fees. A single route is best this time.",
     xSplitFeeConvFail: "A split was compared too, but the extra bridge cost could not be converted into the received token, so a single route is shown to be safe.",
-    xSplitFeeTotalInf: (amt, n) => "Total bridge messaging cost: approx. " + amt + " [42] (" + n + " bridge sends, charged per send)",
+    xSplitFeeTotalInf: (amt, n) => "Total bridge messaging cost: approx. " + amt + " [42] ($2 estimate × " + n + " bridge sends, charged per send)",
     xSplitFeeQl1: "The bridge messaging cost stays 0 per part (measured: every sampled QL1 send paid 0)",
     xSplitPartsNote: (n) => "Swaps and bridges run separately for each part (" + n + " of each — they are not sent as one transaction)",
     xsStep1Title: "Step 1: First swaps (one per part)", xsStep2Title: "Step 2: Bridge sends (one per part)", xsStep4Title: "Step 4: Final swaps (one per part)",
@@ -1037,6 +1037,24 @@ async function fetchBridgeNativeQuote(pair) {
   const words = hex.slice(2).match(/.{64}/g).map((x) => BigInt("0x" + x));
   return { nativeFee: words[0], gasPayment: words[1], totalNative: words[2] };
 }
+/* ルート見積もりでは、ブリッジのメッセージ代を固定 $2 相当の [42] として扱う
+   (2026-12-17 ユーザー指示)。$2 分の USDT を最良ルートで [42] に換算した量を
+   手数料見積もりとし、分割・単一の正味判定はこの額で行う。実際の送信時は
+   従来どおり quoteNative の実額を取得して払う (見積もりと実額は多少ずれる)。 */
+const BRIDGE_FEE_USD_ESTIMATE = 2n * 10n ** 18n; // 2 USDT (18 decimals)
+let bridgeFeeEstimateCache = { at: 0, fee: null };
+async function fetchBridgeFeeEstimateNative() {
+  if (bridgeFeeEstimateCache.fee != null && Date.now() - bridgeFeeEstimateCache.at < 60000) {
+    return bridgeFeeEstimateCache.fee;
+  }
+  const c = CHAINS.infinite;
+  const usdt = tokenById("infinite", "usdt"), native = tokenById("infinite", "native");
+  if (!usdt || !native) return null;
+  const r = await fetchBestRoute(c, usdt, native, BRIDGE_FEE_USD_ESTIMATE);
+  const fee = r && r.amountOut > 0n ? r.amountOut : null;
+  if (fee != null) bridgeFeeEstimateCache = { at: Date.now(), fee };
+  return fee;
+}
 async function fetchBridgeDelivered(dstChainObj, messageId) {
   const mailbox = BRIDGE_MAILBOX[dstChainObj.key];
   if (!mailbox || !messageId) return null;
@@ -1139,7 +1157,7 @@ async function quoteCrossPlan(srcKey, fromTok, dstKey, toTok, amountIn) {
          表示・実行は従来どおり (実行時はステップ2で再取得し、取れなければ
          止まる)。 */
       let fee = 0n, feeUnknown = false;
-      try { const q = await fetchBridgeNativeQuote(pair); if (q) fee = q.totalNative; else feeUnknown = true; }
+      try { const est = await fetchBridgeFeeEstimateNative(); if (est != null) fee = est; else feeUnknown = true; }
       catch (e) { feeUnknown = true; }
       for (const r of routes) { r.nativeFee = fee; if (feeUnknown) r.feeUnknown = true; }
     }
@@ -1643,11 +1661,11 @@ async function fetchBridgeFeeInQom(pair, cache) {
      として呼び出し側に伝える。本当に 0 の場合だけ 0n を返す。 */
   let fee = null;
   try {
-    const q = await fetchBridgeNativeQuote(pair);
-    if (q) {
-      if (q.totalNative <= 0n) fee = 0n;
+    const est = await fetchBridgeFeeEstimateNative();
+    if (est != null) {
+      if (est <= 0n) fee = 0n;
       else {
-        const conv = await fetchBestRoute(CHAINS.infinite, tokenById("infinite", "native"), tokenById("infinite", "qom"), q.totalNative);
+        const conv = await fetchBestRoute(CHAINS.infinite, tokenById("infinite", "native"), tokenById("infinite", "qom"), est);
         if (conv && conv.amountOut > 0n) fee = conv.amountOut;
       }
     }
